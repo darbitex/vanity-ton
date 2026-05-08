@@ -1,6 +1,5 @@
 import { TonConnectUI } from '@tonconnect/ui';
 import { TonClient, fromNano, toNano, Address, beginCell } from '@ton/ton';
-import { mnemonicToWalletKey, mnemonicValidate } from '@ton/crypto';
 
 // ═══════════════════════════════════════════
 // 1. CONFIGURATION
@@ -29,14 +28,30 @@ function showAlert(msg) {
     else alert(msg);
 }
 
-// TON Client
-let tonClient = new TonClient({ endpoint: RPC_ENDPOINTS[0] });
+// TON Client with failover
+let currentEndpoint = 0;
+let tonClient = new TonClient({ endpoint: RPC_ENDPOINTS[currentEndpoint] });
 
-// TonConnect
-const tonConnectUI = new TonConnectUI({
-    manifestUrl: '/tonconnect-manifest.json',
-    buttonRootId: 'ton-connect'
-});
+// TonConnect - manifest harus URL absolut yang bisa diakses publik
+// Saat development lokal, gunakan origin sendiri; saat produksi, gunakan domain Walrus
+const MANIFEST_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? `${window.location.origin}/tonconnect-manifest.json`
+    : 'https://darbitex.wal.app/tonconnect-manifest.json';
+
+let tonConnectUI;
+try {
+    tonConnectUI = new TonConnectUI({
+        manifestUrl: MANIFEST_URL,
+        buttonRootId: 'ton-connect'
+    });
+} catch (e) {
+    console.error('TonConnect init error:', e);
+    // Fallback: create without manifest (limited functionality)
+    tonConnectUI = new TonConnectUI({
+        manifestUrl: `${window.location.origin}/tonconnect-manifest.json`,
+        buttonRootId: 'ton-connect'
+    });
+}
 
 // ═══════════════════════════════════════════
 // 2. STATE
@@ -177,20 +192,30 @@ async function handleBuy(addr, price) {
 }
 
 // ═══════════════════════════════════════════
-// 7. FORGE: IMPORT
+// 7. FORGE: IMPORT PRIVATE KEY
 // ═══════════════════════════════════════════
 const btnImport = document.getElementById('btn-import');
-const inputMnemonic = document.getElementById('import-mnemonic');
+const inputPrivkey = document.getElementById('import-privkey');
+const inputAddress = document.getElementById('import-address');
 const inputPrice = document.getElementById('import-price');
 
 btnImport.addEventListener('click', async () => {
     if (!tonConnectUI.connected) { showAlert("Connect your wallet first!"); return; }
 
-    const mnemonic = inputMnemonic.value.trim();
-    const words = mnemonic.split(/\s+/);
+    const privkey = inputPrivkey.value.trim();
+    const addrStr = inputAddress.value.trim();
 
-    if (words.length < 12 || words.length > 24) {
-        showAlert("Invalid mnemonic! Must be 12-24 words.");
+    // Validate private key (hex, 64 chars)
+    if (!/^[0-9a-fA-F]{64}$/.test(privkey)) {
+        showAlert("Invalid private key! Must be 64 hex characters.");
+        return;
+    }
+
+    // Validate vanity address
+    try {
+        Address.parse(addrStr);
+    } catch {
+        showAlert("Invalid TON address format!");
         return;
     }
 
@@ -201,20 +226,13 @@ btnImport.addEventListener('click', async () => {
     }
 
     haptic('medium');
-    btnImport.textContent = 'Validating...';
+    btnImport.textContent = 'Listing...';
 
     try {
-        const isValid = await mnemonicValidate(words);
-        if (!isValid) { showAlert("Invalid mnemonic phrase!"); btnImport.textContent = '⚡ Verify & List'; return; }
-
-        const key = await mnemonicToWalletKey(words);
-        // Derive the vanity address from the imported key
-        // For now, use a simplified approach
-        const addrHash = Buffer.from(key.publicKey).toString('hex').slice(0, 16);
-
-        await handleListVanity(words, price.toString());
+        await handleListVanity(addrStr, price.toString());
         btnImport.textContent = '⚡ Verify & List';
-        inputMnemonic.value = '';
+        inputPrivkey.value = '';
+        inputAddress.value = '';
     } catch (e) {
         showAlert("Error: " + e.message);
         btnImport.textContent = '⚡ Verify & List';
@@ -296,12 +314,12 @@ startBtn.addEventListener('click', () => {
                 }, (btnId) => {
                     if (btnId === 'list') {
                         const price = prompt("Sale price (TON):", "1.0");
-                        if (price) handleListVanity(e.data.mnemonic.split(' '), price);
+                        if (price) handleListVanity(e.data.address, price);
                     }
                 });
             } else {
                 const price = prompt(`Vanity Found: ${e.data.address}\n\nEnter sale price (TON):`, "1.0");
-                if (price) handleListVanity(e.data.mnemonic.split(' '), price);
+                if (price) handleListVanity(e.data.address, price);
             }
         }
     };
@@ -310,14 +328,11 @@ startBtn.addEventListener('click', () => {
 // ═══════════════════════════════════════════
 // 9. LIST TO CONTRACT
 // ═══════════════════════════════════════════
-async function handleListVanity(mnemonicWords, priceTON) {
+async function handleListVanity(vanityAddrStr, priceTON) {
     if (!tonConnectUI.connected) { showAlert("Connect your wallet first!"); return; }
 
     try {
-        const key = await mnemonicToWalletKey(mnemonicWords);
-        // Derive the vanity address from the mnemonic
-        // In production, this would derive the actual TON address
-        const vanityAddr = Address.parse("EQBdxW9nAcxnofQJWRDkMRIytSNq0YoG2OTeGIu-gwo8Fg6z"); // Placeholder
+        const vanityAddr = Address.parse(vanityAddrStr);
 
         const body = beginCell()
             .storeUint(0x1234, 32) // op::list
