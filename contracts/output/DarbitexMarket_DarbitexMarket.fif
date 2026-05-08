@@ -1,0 +1,531 @@
+// automatically generated from `@stdlib/std/stdlib.fc` `/home/rera/antigravity/final/contracts/output/DarbitexMarket_DarbitexMarket.fc` 
+PROGRAM{
+  DECLPROC __tact_context_get
+  DECLPROC __tact_context_get_sender
+  DECLPROC __tact_dict_get_slice_cell
+  DECLPROC __tact_dict_set_slice_cell
+  DECLPROC $DeployOk$_store
+  DECLPROC $DeployOk$_store_cell
+  DECLPROC $Listing$_store
+  DECLPROC $Listing$_store_cell
+  DECLPROC $Listing$_not_null
+  DECLPROC $Listing$_store_opt
+  DECLPROC $Listing$_load
+  DECLPROC $Listing$_as_optional
+  DECLPROC $Listing$_load_opt
+  DECLPROC $DarbitexMarket$_store
+  DECLPROC $DarbitexMarket$_load
+  DECLPROC $Context$_get_value
+  DECLPROC $Listing$_get_owner
+  DECLPROC $Listing$_to_tuple
+  DECLPROC $Listing$_to_opt_tuple
+  DECLPROC $Listing$_to_opt_external
+  DECLPROC $DarbitexMarket$_contract_init
+  DECLPROC $DarbitexMarket$_contract_load
+  DECLPROC $DarbitexMarket$_contract_store
+  DECLPROC $DarbitexMarket$_fun_listing
+  DECLPROC $MessageParameters$_constructor_bounce_to_value_mode_body
+  DECLPROC $DarbitexMarket$_fun_notify
+  DECLPROC $Listing$_constructor_owner_price
+  DECLPROC $SendParameters$_constructor_to_value_mode_body
+  DECLPROC $DeployOk$_constructor_queryId
+  113861 DECLMETHOD %listing
+  DECLPROC recv_internal
+  DECLGLOBVAR __tact_context
+  DECLGLOBVAR __tact_context_sender
+  DECLGLOBVAR __tact_child_contract_codes
+  DECLGLOBVAR __tact_randomized
+  __tact_context_get PROCINLINE:<{
+    __tact_context GETGLOB
+    4 UNTUPLE
+  }>
+  __tact_context_get_sender PROCINLINE:<{
+    __tact_context_sender GETGLOB
+  }>
+  __tact_dict_get_slice_cell PROCINLINE:<{
+    -ROT
+        DICTGETREF NULLSWAPIFNOT
+    IF:<{
+    }>ELSE<{
+      DROP
+      PUSHNULL
+    }>
+  }>
+  __tact_dict_set_slice_cell PROCINLINE:<{
+    DUP
+    ISNULL
+    IF:<{
+      DROP
+      -ROT
+          DICTDEL
+      DROP
+    }>ELSE<{
+      s1 s3 s3 XCHG3
+          DICTSETREF
+    }>
+  }>
+  $DeployOk$_store PROCINLINE:<{
+    2952335191 PUSHINT
+    ROT
+    32 STU
+    64 STU
+  }>
+  $DeployOk$_store_cell PROCINLINE:<{
+    SWAP
+    $DeployOk$_store INLINECALLDICT
+    ENDC
+  }>
+  $Listing$_store PROCINLINE:<{
+    s0 s2 XCHG
+    STSLICE
+    SWAP
+    STVARUINT16
+  }>
+  $Listing$_store_cell PROCINLINE:<{
+    -ROT
+    $Listing$_store INLINECALLDICT
+    ENDC
+  }>
+  $Listing$_not_null PROCINLINE:<{
+        2 UNTUPLE
+  }>
+  $Listing$_store_opt PROCINLINE:<{
+    OVER
+    ISNULL
+    IF:<{
+      2DROP
+      PUSHNULL
+    }>ELSE<{
+      SWAP
+      $Listing$_not_null INLINECALLDICT
+      ROT
+      $Listing$_store_cell INLINECALLDICT
+    }>
+  }>
+  $Listing$_load PROCINLINE:<{
+    LDMSGADDR
+    LDVARUINT16
+    -ROT
+  }>
+  $Listing$_as_optional PROCINLINE:<{
+        2 TUPLE
+  }>
+  $Listing$_load_opt PROCINLINE:<{
+    DUP
+    ISNULL
+    IF:<{
+      DROP
+      PUSHNULL
+    }>ELSE<{
+      CTOS
+      $Listing$_load INLINECALLDICT
+      1 2 BLKDROP2
+      $Listing$_as_optional INLINECALLDICT
+    }>
+  }>
+  $DarbitexMarket$_store PROCINLINE:<{
+    s2 s3 XCHG2
+    STSLICE
+    STDICT
+    8 STU
+  }>
+  $DarbitexMarket$_load PROCINLINE:<{
+    LDMSGADDR
+    LDDICT
+    8 LDU
+    3 -ROLL
+  }>
+  $Context$_get_value PROCINLINE:<{
+    s1 s3 XCHG
+    3 BLKDROP
+  }>
+  $Listing$_get_owner PROCINLINE:<{
+    DROP
+  }>
+  $Listing$_to_tuple PROCINLINE:<{
+        2 TUPLE
+  }>
+  $Listing$_to_opt_tuple PROCINLINE:<{
+    DUP
+    ISNULL
+    IF:<{
+      DROP
+      PUSHNULL
+    }>ELSE<{
+      $Listing$_not_null INLINECALLDICT
+      $Listing$_to_tuple INLINECALLDICT
+    }>
+  }>
+  $Listing$_to_opt_external PROCINLINE:<{
+    $Listing$_to_opt_tuple INLINECALLDICT
+    DUP
+    ISNULL
+    IF:<{
+      DROP
+      PUSHNULL
+    }>ELSE<{
+    }>
+  }>
+  $DarbitexMarket$_contract_init PROCINLINE:<{
+    PUSHNULL
+    __tact_context_get_sender INLINECALLDICT
+    SWAP
+    1 PUSHINT
+  }>
+  $DarbitexMarket$_contract_load PROCINLINE:<{
+    c4 PUSH
+    CTOS
+    1 LDI
+    SWAP
+    IF:<{
+      $DarbitexMarket$_load INLINECALLDICT
+      1 3 BLKDROP2
+    }>ELSE<{
+      DROP
+      $DarbitexMarket$_contract_init INLINECALLDICT
+    }>
+  }>
+  $DarbitexMarket$_contract_store PROCINLINE:<{
+    NEWC
+    TRUE
+    SWAP
+    1 STI
+    3 -ROLL
+    $DarbitexMarket$_store INLINECALLDICT
+    ENDC
+    c4 POP
+  }>
+  $DarbitexMarket$_fun_listing PROCREF:<{
+    267 PUSHINT
+    s3 PUSH
+    s0 s2 XCHG
+    __tact_dict_get_slice_cell INLINECALLDICT
+    $Listing$_load_opt INLINECALLDICT
+  }>
+  $MessageParameters$_constructor_bounce_to_value_mode_body PROCINLINE:<{
+    s3 s3 XCHG2
+    s0 s4 XCHG
+  }>
+  $DarbitexMarket$_fun_notify PROCINLINE:<{
+    __tact_context_get_sender INLINECALLDICT
+    FALSE
+    0 PUSHINT
+    s0 s3 XCHG2
+    66 PUSHINT
+    SWAP
+    $MessageParameters$_constructor_bounce_to_value_mode_body INLINECALLDICT
+        NEWC
+        b{01} STSLICECONST  // store tag = $0 and ihr_disabled = true
+        1 STI               // store `bounce`
+        b{000} STSLICECONST // store bounced = false and src = addr_none
+        STSLICE             // store `to`
+        SWAP
+        STGRAMS             // store `value`
+        106 PUSHINT         // 1 + 4 + 4 + 64 + 32 + 1
+        STZEROES
+        // → Stack state
+        // s0: Builder
+        // s1: `body`
+        // s2: `mode`
+        STDICT
+        ENDC
+        SWAP
+        SENDRAWMSG
+  }>
+  $Listing$_constructor_owner_price PROCINLINE:<{
+  }>
+  $SendParameters$_constructor_to_value_mode_body PROCINLINE:<{
+    2SWAP
+    PUSHNULL
+    PUSHNULL
+    s0 s0 s3 XCHG3
+    TRUE
+  }>
+  $DeployOk$_constructor_queryId PROCINLINE:<{
+  }>
+  %listing PROC:<{
+    $DarbitexMarket$_contract_load INLINECALLDICT
+    3 ROLL
+    $DarbitexMarket$_fun_listing INLINECALLDICT
+    3 1 BLKDROP2
+    $Listing$_to_opt_external INLINECALLDICT
+  }>
+  recv_internal PROC:<{
+    SWAP
+    CTOS
+    2 PUSHINT
+    SDSKIPFIRST
+    1 LDI
+    1 LDI
+    LDMSGADDR
+    OVER
+    s3 s4 XCHG
+    s6 s6 XCHG2
+    4 TUPLE
+    __tact_context SETGLOB
+    s0 s2 XCHG
+    __tact_context_sender SETGLOB
+    $DarbitexMarket$_contract_load INLINECALLDICT
+    s0 s4 XCHG
+    IFJMP:<{
+      4 BLKDROP
+    }>
+    s0 s2 XCHG
+    32 LDUQ 130 THROWIFNOT
+    OVER
+    1466180614 PUSHINT
+    EQUAL
+    IFJMP:<{
+      NIP
+      LDMSGADDR
+      LDVARUINT16
+      DROP
+      267 PUSHINT
+      __tact_context_get_sender INLINECALLDICT
+      ROT
+      $Listing$_constructor_owner_price INLINECALLDICT
+      NEWC
+      $Listing$_store_cell INLINECALLDICT
+      s3 s4 XCHG
+      s1 s2 XCHG
+      __tact_dict_set_slice_cell INLINECALLDICT
+      ROT
+      $DarbitexMarket$_contract_store INLINECALLDICT
+    }>
+    OVER
+    3497170052 PUSHINT
+    EQUAL
+    IFJMP:<{
+      NIP
+      LDMSGADDR
+      DROP
+      __tact_context_get INLINECALLDICT
+      s1 s3 XCHG
+      3 BLKDROP
+      s3 PUSH
+      267 PUSHINT
+      s3 PUSH
+      __tact_dict_get_slice_cell INLINECALLDICT
+      $Listing$_load_opt INLINECALLDICT
+      43477 PUSHINT
+      OVER
+      ISNULL
+      NOT
+      THROWANYIFNOT
+      $Listing$_not_null INLINECALLDICT
+      42251 PUSHINT
+      OVER
+      100000000 PUSHINT
+      ADD
+      s1 s4 XCHG
+      GEQ
+      s1 s3 XCHG
+      THROWANYIFNOT
+      s1 s5 PUSH2
+      MUL
+      100 PUSHINT
+      DIV
+      s1 s2 XCHG
+      SUB
+      2 PUSHINT
+          B{b5ee9c724101010100140000240000000044617262697465783a20536f6c64e78bcd01} B>boc PUSHREF
+      $SendParameters$_constructor_to_value_mode_body INLINECALLDICT
+          NEWC
+          b{01} STSLICECONST  // store tag = $0 and ihr_disabled = true
+          1 STI               // store `bounce`
+          b{000} STSLICECONST // store bounced = false and src = addr_none
+          STSLICE             // store `to`
+          SWAP
+          STGRAMS             // store `value`
+          105 PUSHINT         // 1 + 4 + 4 + 64 + 32
+          STZEROES            // store currency_collection, ihr_fee, fwd_fee, created_lt and created_at
+          // → Stack state
+          // s0: Builder
+          // s1: `data`
+          // s2: `code`
+          // s3: `body`
+          // s4: `mode`
+          // Group 2: Placing the Builder after code and data, then checking those for nullability
+          s2 XCHG0
+          DUP2
+          ISNULL
+          SWAP
+          ISNULL
+          AND
+          // → Stack state
+          // s0: -1 (true) if `data` and `code` are both null, 0 (false) otherwise
+          // s1: `code`
+          // s2: `data`
+          // s3: Builder
+          // s4: `body`
+          // s5: `mode`
+          // Group 3: Left branch of the IFELSE, executed if s0 is -1 (true)
+          <{
+              DROP2 // drop `data` and `code`, since either of those is null
+              b{0} STSLICECONST
+          }> PUSHCONT
+          // Group 3: Right branch of the IFELSE, executed if s0 is 0 (false)
+          <{
+              // _ split_depth:(Maybe (## 5))
+              //   special:(Maybe TickTock)
+              //   code:(Maybe ^Cell)
+              //   data:(Maybe ^Cell)
+              //   library:(Maybe ^Cell)
+              // = StateInit;
+              ROT                // place message Builder on top
+              b{10} STSLICECONST // store Maybe = true, Either = false
+              // Start composing inlined StateInit
+              b{00} STSLICECONST // store split_depth and special first
+              STDICT             // store code
+              STDICT             // store data
+              b{0} STSLICECONST  // store library
+          }> PUSHCONT
+          // Group 3: IFELSE that does the branching shown above
+          IFELSE
+          // → Stack state
+          // s0: Builder
+          // s1: null or StateInit
+          // s2: `body`
+          // s3: `mode`
+          // Group 4: Finalizing the message
+          STDICT // store `body` as ref with an extra Maybe bit, since `body` might be null
+          ENDC
+          // → Stack state
+          // s0: Cell
+          // s1: `mode`
+          // Group 5: Sending the message, with `mode` on top
+          SWAP
+          SENDRAWMSG // https://github.com/tact-lang/tact/issues/1558
+      50000000 PUSHINT
+      0 PUSHINT
+          B{b5ee9c7241010101001200002000000000524f544154455f4f574e45526430bdce} B>boc PUSHREF
+      s3 PUSH
+      3 -ROLL
+      $SendParameters$_constructor_to_value_mode_body INLINECALLDICT
+          NEWC
+          b{01} STSLICECONST  // store tag = $0 and ihr_disabled = true
+          1 STI               // store `bounce`
+          b{000} STSLICECONST // store bounced = false and src = addr_none
+          STSLICE             // store `to`
+          SWAP
+          STGRAMS             // store `value`
+          105 PUSHINT         // 1 + 4 + 4 + 64 + 32
+          STZEROES            // store currency_collection, ihr_fee, fwd_fee, created_lt and created_at
+          // → Stack state
+          // s0: Builder
+          // s1: `data`
+          // s2: `code`
+          // s3: `body`
+          // s4: `mode`
+          // Group 2: Placing the Builder after code and data, then checking those for nullability
+          s2 XCHG0
+          DUP2
+          ISNULL
+          SWAP
+          ISNULL
+          AND
+          // → Stack state
+          // s0: -1 (true) if `data` and `code` are both null, 0 (false) otherwise
+          // s1: `code`
+          // s2: `data`
+          // s3: Builder
+          // s4: `body`
+          // s5: `mode`
+          // Group 3: Left branch of the IFELSE, executed if s0 is -1 (true)
+          <{
+              DROP2 // drop `data` and `code`, since either of those is null
+              b{0} STSLICECONST
+          }> PUSHCONT
+          // Group 3: Right branch of the IFELSE, executed if s0 is 0 (false)
+          <{
+              // _ split_depth:(Maybe (## 5))
+              //   special:(Maybe TickTock)
+              //   code:(Maybe ^Cell)
+              //   data:(Maybe ^Cell)
+              //   library:(Maybe ^Cell)
+              // = StateInit;
+              ROT                // place message Builder on top
+              b{10} STSLICECONST // store Maybe = true, Either = false
+              // Start composing inlined StateInit
+              b{00} STSLICECONST // store split_depth and special first
+              STDICT             // store code
+              STDICT             // store data
+              b{0} STSLICECONST  // store library
+          }> PUSHCONT
+          // Group 3: IFELSE that does the branching shown above
+          IFELSE
+          // → Stack state
+          // s0: Builder
+          // s1: null or StateInit
+          // s2: `body`
+          // s3: `mode`
+          // Group 4: Finalizing the message
+          STDICT // store `body` as ref with an extra Maybe bit, since `body` might be null
+          ENDC
+          // → Stack state
+          // s0: Cell
+          // s1: `mode`
+          // Group 5: Sending the message, with `mode` on top
+          SWAP
+          SENDRAWMSG // https://github.com/tact-lang/tact/issues/1558
+      267 PUSHINT
+      PUSHNULL
+      NEWC
+      $Listing$_store_opt INLINECALLDICT
+      s3 s4 XCHG
+      s1 s2 XCHG
+      __tact_dict_set_slice_cell INLINECALLDICT
+      ROT
+      $DarbitexMarket$_contract_store INLINECALLDICT
+    }>
+    OVER
+    3694615081 PUSHINT
+    EQUAL
+    IFJMP:<{
+      NIP
+      LDMSGADDR
+      DROP
+      s2 PUSH
+      267 PUSHINT
+      s2 PUSH
+      __tact_dict_get_slice_cell INLINECALLDICT
+      $Listing$_load_opt INLINECALLDICT
+      43477 PUSHINT
+      OVER
+      ISNULL
+      NOT
+      THROWANYIFNOT
+      14534 PUSHINT
+      SWAP
+      $Listing$_not_null INLINECALLDICT
+      $Listing$_get_owner INLINECALLDICT
+      __tact_context_get_sender INLINECALLDICT
+      SDEQ
+      THROWANYIFNOT
+      267 PUSHINT
+      PUSHNULL
+      NEWC
+      $Listing$_store_opt INLINECALLDICT
+      s3 s4 XCHG
+      s1 s2 XCHG
+      __tact_dict_set_slice_cell INLINECALLDICT
+      ROT
+      $DarbitexMarket$_contract_store INLINECALLDICT
+    }>
+    SWAP
+    2490013878 PUSHINT
+    EQUAL
+    IFJMP:<{
+      64 LDU
+      DROP
+      $DeployOk$_constructor_queryId INLINECALLDICT
+      NEWC
+      $DeployOk$_store_cell INLINECALLDICT
+      s1 s3 XCHG
+      $DarbitexMarket$_fun_notify INLINECALLDICT
+      $DarbitexMarket$_contract_store INLINECALLDICT
+    }>
+    4 BLKDROP
+    130 THROW
+  }>
+}END>c

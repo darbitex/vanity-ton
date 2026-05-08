@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Darbitex | TON Vanity Hub</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/style.css">
+  </head>
+  <body>
+    <div class="bg-gradient"></div>
+    <div class="bg-dots"></div>
+
+    <header>
+      <div class="logo">
+        <img src="/logo.png" alt="Darbitex Logo">
+        DARBITEX
+      </div>
+      <nav>
+        <a href="#" class="nav-link active" data-view="market">Marketplace</a>
+        <a href="#" class="nav-link" data-view="mine">Cloud Miner</a>
+        <a href="#" class="nav-link">Governance</a>
+      </nav>
+      <div class="header-actions">
+        <div id="wallet-balance" style="font-size: 0.8rem; font-weight: 700; color: var(--accent-primary); display: none; margin-right: 15px;">0.00 TON</div>
+        <div id="ton-connect"></div>
+      </div>
+    </header>
+
+    <div id="market-view" class="animate-fade">
+      <section class="hero">
+        <h1>Trade Premium Identities.</h1>
+        <p>The world's first trustless vanity address marketplace on TON. Powered by W5 Smart Contracts.</p>
+      </section>
+
+      <div class="stats-container">
+        <div class="stat-item">
+          <div class="label">Total Volume</div>
+          <div class="value">42.8K TON</div>
+        </div>
+        <div class="stat-item">
+          <div class="label">Vanity Sold</div>
+          <div class="value">1,240</div>
+        </div>
+        <div class="stat-item">
+          <div class="label">Floor Price</div>
+          <div class="value">5 TON</div>
+        </div>
+      </div>
+
+      <div class="market-section">
+        <div class="search-container">
+          <input type="text" placeholder="Search by prefix (e.g. 'King', 'Rich', 'Ton')">
+          <select class="search-container" style="max-width: 180px; background: var(--glass); border: 1px solid var(--glass-border); color: #fff; padding: 0 1rem; border-radius: 12px;">
+            <option>Recent</option>
+            <option>Price</option>
+          </select>
+        </div>
+
+        <div class="grid" id="listing-grid">
+          <!-- Cards injected via JS -->
+        </div>
+      </div>
+    </div>
+
+    <div id="mining-view" class="animate-fade" style="display: none; padding: 4rem 1rem;">
+      <section class="hero" style="padding-top: 0;">
+        <h1>Forge Your Own.</h1>
+        <p>High-performance browser mining. No software needed.</p>
+      </section>
+
+      <div class="mine-card">
+        <div class="input-group">
+          <label>Prefix Pattern</label>
+          <input type="text" placeholder="e.g. Satoshi" id="mine-input">
+        </div>
+        <div class="input-group">
+          <label>Difficulty</label>
+          <select>
+            <option>Standard (4-5 chars)</option>
+            <option>Hard (6+ chars)</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="start-mine">Initialize Miner</button>
+
+        <div id="mine-status" style="display: none; margin-top: 2rem; border-top: 1px solid var(--glass-border); padding-top: 2rem;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+            <span style="color: var(--text-muted)">HASH RATE</span>
+            <span id="hash-rate" style="color: var(--accent-secondary); font-weight: 700;">0 H/s</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted)">TOTAL HASHES</span>
+            <span id="hash-count" style="font-family: 'JetBrains Mono';">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

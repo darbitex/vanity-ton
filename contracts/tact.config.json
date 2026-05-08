@@ -1,0 +1,9 @@
+{
+    "projects": [
+        {
+            "name": "DarbitexMarket",
+            "path": "./DarbitexMarket.tact",
+            "output": "./output"
+        }
+    ]
+}
