@@ -3,101 +3,156 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/logo.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Darbitex | TON Vanity Hub</title>
+    <meta name="description" content="The first trustless vanity address marketplace on TON. Mine, trade, and collect premium identities." />
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/src/style.css">
   </head>
   <body>
     <div class="bg-gradient"></div>
-    <div class="bg-dots"></div>
 
     <header>
-      <div class="logo">
-        <img src="/logo.png" alt="Darbitex Logo">
-        DARBITEX
-      </div>
-      <nav>
-        <a href="#" class="nav-link active" data-view="market">Marketplace</a>
-        <a href="#" class="nav-link" data-view="mine">Cloud Miner</a>
-        <a href="#" class="nav-link">Governance</a>
-      </nav>
+      <div class="logo">DARBITEX</div>
       <div class="header-actions">
-        <div id="wallet-balance" style="font-size: 0.8rem; font-weight: 700; color: var(--accent-primary); display: none; margin-right: 15px;">0.00 TON</div>
+        <div id="wallet-balance" style="font-size: 0.8rem; font-weight: 700; color: var(--accent-primary); display: none; margin-right: 12px;">0.00 TON</div>
         <div id="ton-connect"></div>
       </div>
     </header>
 
-    <div id="market-view" class="animate-fade">
+    <!-- ===== 1. MARKETPLACE ===== -->
+    <div id="view-market" class="view-section active">
       <section class="hero">
-        <h1>Trade Premium Identities.</h1>
-        <p>The world's first trustless vanity address marketplace on TON. Powered by W5 Smart Contracts.</p>
+        <h1>Premium Identity.</h1>
+        <p>Trustless vanity marketplace on TON.</p>
       </section>
 
-      <div class="stats-container">
-        <div class="stat-item">
-          <div class="label">Total Volume</div>
-          <div class="value">42.8K TON</div>
+      <div class="stats-row">
+        <div class="stat-chip">
+          <div class="stat-value" id="stat-listed">—</div>
+          <div class="stat-label">Listed</div>
         </div>
-        <div class="stat-item">
-          <div class="label">Vanity Sold</div>
-          <div class="value">1,240</div>
+        <div class="stat-chip">
+          <div class="stat-value" id="stat-volume">—</div>
+          <div class="stat-label">Volume</div>
         </div>
-        <div class="stat-item">
-          <div class="label">Floor Price</div>
-          <div class="value">5 TON</div>
+        <div class="stat-chip">
+          <div class="stat-value" id="stat-floor">—</div>
+          <div class="stat-label">Floor</div>
         </div>
       </div>
 
-      <div class="market-section">
-        <div class="search-container">
-          <input type="text" placeholder="Search by prefix (e.g. 'King', 'Rich', 'Ton')">
-          <select class="search-container" style="max-width: 180px; background: var(--glass); border: 1px solid var(--glass-border); color: #fff; padding: 0 1rem; border-radius: 12px;">
-            <option>Recent</option>
-            <option>Price</option>
-          </select>
-        </div>
+      <div class="search-bar">
+        <input type="text" class="input-fancy" placeholder="Search prefix..." id="search-input">
+      </div>
 
-        <div class="grid" id="listing-grid">
-          <!-- Cards injected via JS -->
+      <div class="grid" id="market-grid">
+        <!-- Cards injected via JS -->
+      </div>
+    </div>
+
+    <!-- ===== 2. FORGE (LIST VANITY) ===== -->
+    <div id="view-forge" class="view-section">
+      <section class="hero">
+        <h1>Forge Identity.</h1>
+        <p>Mine or import to list on marketplace.</p>
+      </section>
+
+      <!-- Method 1: Import -->
+      <div class="glass-card">
+        <h3>Import Private Key</h3>
+        <p>Import mnemonic from external mining tools (GPU miner, Rust CLI, etc).</p>
+        <div class="input-group">
+          <label>Mnemonic / Seed Phrase (24 words)</label>
+          <textarea class="input-fancy" id="import-mnemonic" placeholder="word1 word2 word3 ... word24" rows="3"></textarea>
+        </div>
+        <div class="input-group">
+          <label>Sale Price (TON)</label>
+          <input type="number" class="input-fancy" id="import-price" placeholder="1.0" step="0.1" min="0.1" value="1.0">
+        </div>
+        <button class="btn-primary" id="btn-import">⚡ Verify & List</button>
+      </div>
+
+      <!-- Method 2: Browser Mining -->
+      <div class="glass-card">
+        <h3>Cloud Miner</h3>
+        <p>High-speed browser mining powered by Rust WASM. No downloads needed.</p>
+        <div class="input-group">
+          <label>Target Prefix</label>
+          <input type="text" class="input-fancy" placeholder="e.g. Darb, King, Rich" id="mine-input">
+        </div>
+        <button class="btn-primary" id="start-mine">⛏ Start Mining</button>
+
+        <div id="mine-status" style="display: none;">
+          <div class="mine-stats">
+            <div class="mine-stat-row">
+              <span class="label">Speed</span>
+              <span class="value accent" id="hash-rate">0 H/s</span>
+            </div>
+            <div class="mine-stat-row">
+              <span class="label">Hashes</span>
+              <span class="value" id="hash-count">0</span>
+            </div>
+            <div class="mine-stat-row">
+              <span class="label">Status</span>
+              <span class="value" id="mine-status-text" style="color: var(--accent-secondary);">Mining...</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
-    <div id="mining-view" class="animate-fade" style="display: none; padding: 4rem 1rem;">
-      <section class="hero" style="padding-top: 0;">
-        <h1>Forge Your Own.</h1>
-        <p>High-performance browser mining. No software needed.</p>
+    <!-- ===== 3. PORTFOLIO ===== -->
+    <div id="view-portfolio" class="view-section">
+      <section class="hero">
+        <h1>My Portfolio.</h1>
+        <p>Your listings and vanity collection.</p>
       </section>
 
-      <div class="mine-card">
-        <div class="input-group">
-          <label>Prefix Pattern</label>
-          <input type="text" placeholder="e.g. Satoshi" id="mine-input">
-        </div>
-        <div class="input-group">
-          <label>Difficulty</label>
-          <select>
-            <option>Standard (4-5 chars)</option>
-            <option>Hard (6+ chars)</option>
-          </select>
-        </div>
-        <button class="btn-primary" id="start-mine">Initialize Miner</button>
+      <div id="portfolio-addr" class="portfolio-addr" style="display: none;">—</div>
 
-        <div id="mine-status" style="display: none; margin-top: 2rem; border-top: 1px solid var(--glass-border); padding-top: 2rem;">
-          <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-            <span style="color: var(--text-muted)">HASH RATE</span>
-            <span id="hash-rate" style="color: var(--accent-secondary); font-weight: 700;">0 H/s</span>
-          </div>
-          <div style="display: flex; justify-content: space-between;">
-            <span style="color: var(--text-muted)">TOTAL HASHES</span>
-            <span id="hash-count" style="font-family: 'JetBrains Mono';">0</span>
+      <!-- Active Listings -->
+      <div class="glass-card">
+        <h3>Active Listings</h3>
+        <div id="my-listings">
+          <div class="empty-state">
+            <div class="empty-icon">📋</div>
+            <p>No active listings yet.<br>Go to <strong>Forge</strong> to create one.</p>
           </div>
         </div>
       </div>
+
+      <!-- Purchased / Owned -->
+      <div class="glass-card">
+        <h3>My Collection</h3>
+        <div id="my-collection">
+          <div class="empty-state">
+            <div class="empty-icon">💎</div>
+            <p>Purchased vanity addresses appear here.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mined (Pending List) -->
+      <div class="glass-card">
+        <h3>Mined (Pending)</h3>
+        <div id="my-mined">
+          <div class="empty-state">
+            <div class="empty-icon">⛏</div>
+            <p>Addresses mined in browser waiting to be listed.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <div class="nav-tabs">
+      <a class="nav-tab active" data-view="market">🏪 Market</a>
+      <a class="nav-tab" data-view="forge">⚒ Forge</a>
+      <a class="nav-tab" data-view="portfolio">💼 Portfolio</a>
     </div>
 
     <script type="module" src="/src/main.js"></script>

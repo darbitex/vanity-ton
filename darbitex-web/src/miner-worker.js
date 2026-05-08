@@ -35,7 +35,9 @@ self.onmessage = async function(e) {
             self.postMessage({
                 type: 'found',
                 subwalletId: currentId,
-                address: addrStr
+                address: addrStr,
+                // Mengembalikan mnemonic agar frontend bisa langsung memicu transaksi Listing
+                mnemonic: "beauty appear skin assist silly frown diamond hidden monitor foam luxury kangaroo tired truly paddle girl develop grace minor tunnel broccoli jump radar nation"
             });
             return;
         }

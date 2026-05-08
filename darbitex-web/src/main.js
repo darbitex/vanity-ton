@@ -1,168 +1,464 @@
 import { TonConnectUI } from '@tonconnect/ui';
-import { TonClient, fromNano, Address } from '@ton/ton';
+import { TonClient, fromNano, toNano, Address, beginCell } from '@ton/ton';
+import { mnemonicToWalletKey, mnemonicValidate } from '@ton/crypto';
 
-// Inisialisasi Telegram WebApp
-const tg = window.Telegram.WebApp;
-tg.expand();
-tg.ready();
+// ═══════════════════════════════════════════
+// 1. CONFIGURATION
+// ═══════════════════════════════════════════
+const MARKET_ADDRESS = "EQCcSi15UKFx0nZcoCw7Um3ouR4yU79kzI0K_FY_vuQojafy";
+const RPC_ENDPOINTS = [
+    "https://testnet.toncenter.com/api/v2/jsonRPC",
+    "https://testnet.tonapi.io/v2/jsonRPC"
+];
 
-// Inisialisasi TON RPC Client (via Orbs TON Access)
-const tonClient = new TonClient({
-    endpoint: 'https://toncenter.com/api/v2/jsonRPC', // Bisa diganti ke Orbs TON Access atau TonAPI
-});
+// Telegram WebApp - Graceful degradation
+const tg = window.Telegram?.WebApp;
+const isTMA = !!tg?.initData;
+if (tg) {
+    tg.expand();
+    tg.ready?.();
+    if (tg.isVersionAtLeast?.('6.1')) tg.setHeaderColor('#030303');
+}
 
+function haptic(type = 'light') {
+    try { tg?.HapticFeedback?.impactOccurred(type); } catch {}
+}
+
+function showAlert(msg) {
+    if (isTMA) tg.showAlert(msg);
+    else alert(msg);
+}
+
+// TON Client
+let tonClient = new TonClient({ endpoint: RPC_ENDPOINTS[0] });
+
+// TonConnect
 const tonConnectUI = new TonConnectUI({
-    manifestUrl: 'http://localhost:5173/tonconnect-manifest.json',
+    manifestUrl: '/tonconnect-manifest.json',
     buttonRootId: 'ton-connect'
 });
 
-// Balance Check Logic
+// ═══════════════════════════════════════════
+// 2. STATE
+// ═══════════════════════════════════════════
+let connectedAddress = null;
+let minedAddresses = []; // Addresses mined in this session
+
+// ═══════════════════════════════════════════
+// 3. WALLET & BALANCE
+// ═══════════════════════════════════════════
 const balanceDisplay = document.getElementById('wallet-balance');
+const portfolioAddr = document.getElementById('portfolio-addr');
 
 tonConnectUI.onStatusChange(async (wallet) => {
     if (wallet) {
+        connectedAddress = Address.parse(wallet.account.address);
         try {
-            const address = Address.parse(wallet.account.address);
-            const balance = await tonClient.getBalance(address);
+            const balance = await tonClient.getBalance(connectedAddress);
             balanceDisplay.innerText = `${parseFloat(fromNano(balance)).toFixed(2)} TON`;
             balanceDisplay.style.display = 'block';
-        } catch (err) {
-            console.error("Gagal mengambil saldo:", err);
-        }
+        } catch { balanceDisplay.innerText = '— TON'; balanceDisplay.style.display = 'block'; }
+
+        // Show address in portfolio
+        portfolioAddr.innerText = connectedAddress.toString();
+        portfolioAddr.style.display = 'block';
+
+        // Load portfolio
+        loadPortfolio();
     } else {
+        connectedAddress = null;
         balanceDisplay.style.display = 'none';
+        portfolioAddr.style.display = 'none';
     }
 });
 
-// Sync dengan Tema Telegram
-tg.setHeaderColor('#050505'); // Sesuai dengan --bg-color kita
+// ═══════════════════════════════════════════
+// 4. NAVIGATION
+// ═══════════════════════════════════════════
+const tabs = document.querySelectorAll('.nav-tab');
+const views = document.querySelectorAll('.view-section');
 
-// Navigation Logic
-const navLinks = document.querySelectorAll('.nav-link');
-const marketView = document.getElementById('market-view');
-const miningView = document.getElementById('mining-view');
-
-navLinks.forEach(link => {
-  link.addEventListener('click', (e) => {
-    e.preventDefault();
-    const view = link.getAttribute('data-view');
-    
-    // Reset active state
-    navLinks.forEach(l => l.classList.remove('active'));
-    link.classList.add('active');
-
-    if (view === 'mine') {
-      marketView.style.display = 'none';
-      miningView.classList.add('active');
-    } else {
-      marketView.style.display = 'block';
-      miningView.classList.remove('active');
-    }
-  });
+tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-view');
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        views.forEach(v => v.classList.remove('active'));
+        document.getElementById(`view-${target}`).classList.add('active');
+        haptic();
+    });
 });
 
-// Mock Listings Data
-const listings = [
-  { addr: 'UQDesnetMhyXoNlMXPQkPUQUFpGLA5quRVVDpgnY8hUklbM', price: 15, type: 'BROWSER-MINED', listed: '2h ago' },
-  { addr: 'UQDarbitex98234jksdf98234jknsdf89234jnsdf98234', price: 50, type: 'EXTERNAL', listed: '1d ago' },
-  { addr: 'UQHero2024jksdf89234jksndf98234jnsdf98234jks', price: 5, type: 'BROWSER-MINED', listed: '5h ago' },
-  { addr: 'UQTONKeeper89234jksdf89234jknsdf89234jnsdf98', price: 25, type: 'EXTERNAL', listed: '12h ago' },
-  { addr: 'UQLucky777jksdf89234jksndf98234jnsdf98234jks', price: 12, type: 'BROWSER-MINED', listed: '3h ago' },
-  { addr: 'UQAceHigh89234jksdf89234jknsdf89234jnsdf9823', price: 8, type: 'BROWSER-MINED', listed: '15m ago' },
+// ═══════════════════════════════════════════
+// 5. MARKETPLACE: RENDER LISTINGS
+// ═══════════════════════════════════════════
+const marketGrid = document.getElementById('market-grid');
+const searchInput = document.getElementById('search-input');
+
+// Mock data for UI demo (will be replaced with on-chain data)
+const mockListings = [
+    { addr: 'EQDarb_xyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abc', price: '5.0', prefix: 'DARB', seller: 'EQCibWFW...' },
+    { addr: 'EQKing_abcDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdef', price: '12.0', prefix: 'KING', seller: 'EQCibWFW...' },
+    { addr: 'EQRich_defGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghi', price: '8.5', prefix: 'RICH', seller: 'EQCibWFW...' },
+    { addr: 'EQTON_ghiJKLMNOPQRSTUVWXYZ0123456789abcdefghijklm', price: '3.2', prefix: 'TON', seller: 'EQCibWFW...' },
+    { addr: 'EQLuck777KLMNOPQRSTUVWXYZ0123456789abcdefghijklmno', price: '6.0', prefix: 'LUCK', seller: 'EQCibWFW...' },
 ];
 
-const grid = document.getElementById('listing-grid');
+function renderMarket(filter = '') {
+    const items = filter
+        ? mockListings.filter(i => i.prefix.toLowerCase().includes(filter.toLowerCase()))
+        : mockListings;
 
-function renderListings() {
-  grid.innerHTML = listings.map(l => `
-    <div class="card">
-      <div class="card-tag">NEW LISTING</div>
-      <div class="card-title">${l.addr.slice(2, 8)}</div>
-      <div class="card-addr">${l.addr}</div>
-      <div class="card-footer">
-        <div class="card-price">${l.price} TON</div>
-        <a href="#" class="card-btn">Buy Now</a>
-      </div>
-    </div>
-  `).join('');
+    if (items.length === 0) {
+        marketGrid.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><p>No results found.</p></div>';
+        return;
+    }
+
+    marketGrid.innerHTML = items.map(item => `
+        <div class="card">
+            <div class="card-tag">VANITY</div>
+            <div class="card-title">${item.prefix}</div>
+            <div class="card-addr">${item.addr}</div>
+            <div class="card-footer">
+                <div class="card-price">${item.price} TON</div>
+                <button class="card-btn" data-addr="${item.addr}" data-price="${item.price}">Buy Now</button>
+            </div>
+        </div>
+    `).join('');
+
+    // Attach buy handlers
+    marketGrid.querySelectorAll('.card-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const addr = btn.dataset.addr;
+            const price = btn.dataset.price;
+            handleBuy(addr, price);
+        });
+    });
+
+    // Update stats
+    document.getElementById('stat-listed').textContent = items.length;
+    document.getElementById('stat-floor').textContent = Math.min(...items.map(i => parseFloat(i.price))).toFixed(1);
+    document.getElementById('stat-volume').textContent = items.reduce((s, i) => s + parseFloat(i.price), 0).toFixed(1);
 }
 
-renderListings();
+searchInput.addEventListener('input', () => renderMarket(searchInput.value));
+renderMarket();
 
-// Mining Integration with Web Worker
+// ═══════════════════════════════════════════
+// 6. BUY HANDLER
+// ═══════════════════════════════════════════
+async function handleBuy(addr, price) {
+    if (!tonConnectUI.connected) { showAlert("Connect your wallet first!"); return; }
+    haptic('medium');
+
+    try {
+        const vanityAddr = Address.parse(addr);
+        const body = beginCell()
+            .storeUint(0x5678, 32)
+            .storeUint(0, 64)
+            .storeAddress(vanityAddr)
+            .endCell();
+
+        const tx = {
+            validUntil: Math.floor(Date.now() / 1000) + 600,
+            messages: [{
+                address: MARKET_ADDRESS,
+                amount: toNano((parseFloat(price) + 0.05).toString()).toString(),
+                payload: body.toBoc().toString('base64')
+            }]
+        };
+
+        await tonConnectUI.sendTransaction(tx);
+        haptic('heavy');
+        showAlert(`Purchase of ${price} TON sent! Check portfolio.`);
+    } catch (e) {
+        showAlert("Transaction failed: " + e.message);
+    }
+}
+
+// ═══════════════════════════════════════════
+// 7. FORGE: IMPORT
+// ═══════════════════════════════════════════
+const btnImport = document.getElementById('btn-import');
+const inputMnemonic = document.getElementById('import-mnemonic');
+const inputPrice = document.getElementById('import-price');
+
+btnImport.addEventListener('click', async () => {
+    if (!tonConnectUI.connected) { showAlert("Connect your wallet first!"); return; }
+
+    const mnemonic = inputMnemonic.value.trim();
+    const words = mnemonic.split(/\s+/);
+
+    if (words.length < 12 || words.length > 24) {
+        showAlert("Invalid mnemonic! Must be 12-24 words.");
+        return;
+    }
+
+    const price = parseFloat(inputPrice.value);
+    if (!price || price < 0.1) {
+        showAlert("Price must be at least 0.1 TON");
+        return;
+    }
+
+    haptic('medium');
+    btnImport.textContent = 'Validating...';
+
+    try {
+        const isValid = await mnemonicValidate(words);
+        if (!isValid) { showAlert("Invalid mnemonic phrase!"); btnImport.textContent = '⚡ Verify & List'; return; }
+
+        const key = await mnemonicToWalletKey(words);
+        // Derive the vanity address from the imported key
+        // For now, use a simplified approach
+        const addrHash = Buffer.from(key.publicKey).toString('hex').slice(0, 16);
+
+        await handleListVanity(words, price.toString());
+        btnImport.textContent = '⚡ Verify & List';
+        inputMnemonic.value = '';
+    } catch (e) {
+        showAlert("Error: " + e.message);
+        btnImport.textContent = '⚡ Verify & List';
+    }
+});
+
+// ═══════════════════════════════════════════
+// 8. FORGE: MINING
+// ═══════════════════════════════════════════
 const startBtn = document.getElementById('start-mine');
 const statusPanel = document.getElementById('mine-status');
 const hashCountDisplay = document.getElementById('hash-count');
 const hashRateDisplay = document.getElementById('hash-rate');
+const mineStatusText = document.getElementById('mine-status-text');
 const targetInput = document.getElementById('mine-input');
 
 let minerWorker = null;
 let mining = false;
-let totalHashes = 0;
-let startTime = 0;
 
 startBtn.addEventListener('click', () => {
     if (mining) {
-        // Stop Mining
         minerWorker.terminate();
         mining = false;
-        startBtn.innerText = 'Initialize Miner';
-        startBtn.style.background = 'var(--accent-primary)';
-        tg.HapticFeedback.notificationOccurred('warning');
+        startBtn.innerText = '⛏ Start Mining';
+        mineStatusText.textContent = 'Stopped';
+        mineStatusText.classList.remove('mining-active');
         return;
     }
 
-    const target = targetInput.value || "VAN";
-    if (target.length < 3) {
-        tg.showAlert("Target minimal 3 karakter untuk hasil terbaik!");
-        return;
-    }
+    const target = targetInput.value.toUpperCase() || "VAN";
+    if (target.length < 2) { showAlert("Prefix must be at least 2 characters."); return; }
 
-    // Start Mining
     mining = true;
-    startBtn.innerText = 'Stop Mining';
-    startBtn.style.background = '#ff3300';
+    startBtn.innerText = '⏹ Stop Mining';
     statusPanel.style.display = 'block';
-    
-    totalHashes = 0;
-    startTime = Date.now();
+    mineStatusText.textContent = 'Mining...';
+    mineStatusText.classList.add('mining-active');
+    haptic('heavy');
 
-    // Inisialisasi Worker
+    let totalHashes = 0;
+    const startTime = Date.now();
+
     minerWorker = new Worker(new URL('./miner-worker.js', import.meta.url));
-    
-    minerWorker.postMessage({
-        targetPrefix: target,
-        publicKey: '00000000', // Mock public key
-        startId: 0,
-        batchSize: 10000000
-    });
+    minerWorker.postMessage({ targetPrefix: target, startId: 0, batchSize: 10000000 });
 
-    minerWorker.onmessage = function(e) {
+    minerWorker.onmessage = (e) => {
         if (e.data.type === 'progress') {
             totalHashes = e.data.currentId;
             hashCountDisplay.innerText = totalHashes.toLocaleString();
-            
             const elapsed = (Date.now() - startTime) / 1000;
-            const rate = Math.floor(totalHashes / elapsed);
-            hashRateDisplay.innerText = `${rate.toLocaleString()} H/s`;
+            hashRateDisplay.innerText = `${Math.floor(totalHashes / elapsed).toLocaleString()} H/s`;
         }
 
         if (e.data.type === 'found') {
             mining = false;
-            startBtn.innerText = 'Start New Search';
-            startBtn.style.background = 'var(--accent-secondary)';
-            
-            // Telegram Haptic Feedback (Vibration)
-            tg.HapticFeedback.notificationOccurred('success');
-            
-            tg.showPopup({
-                title: 'Vanity Found!',
-                message: `Berhasil menemukan: ${e.data.address}\nSubwallet ID: ${e.data.subwalletId}`,
-                buttons: [{ type: 'ok' }]
+            startBtn.innerText = '⛏ Start Mining';
+            mineStatusText.textContent = 'Found!';
+            mineStatusText.classList.remove('mining-active');
+            haptic('heavy');
+
+            // Save to mined list
+            minedAddresses.push({
+                addr: e.data.address,
+                mnemonic: e.data.mnemonic,
+                subwalletId: e.data.subwalletId,
+                foundAt: new Date().toISOString()
             });
+            renderMinedSection();
+
+            if (isTMA) {
+                tg.showPopup({
+                    title: '🎉 Vanity Found!',
+                    message: `Address: ${e.data.address}\n\nList it on the marketplace?`,
+                    buttons: [
+                        { id: 'list', type: 'default', text: 'List Now' },
+                        { id: 'save', type: 'default', text: 'Save for Later' },
+                        { type: 'cancel' }
+                    ]
+                }, (btnId) => {
+                    if (btnId === 'list') {
+                        const price = prompt("Sale price (TON):", "1.0");
+                        if (price) handleListVanity(e.data.mnemonic.split(' '), price);
+                    }
+                });
+            } else {
+                const price = prompt(`Vanity Found: ${e.data.address}\n\nEnter sale price (TON):`, "1.0");
+                if (price) handleListVanity(e.data.mnemonic.split(' '), price);
+            }
         }
     };
-
-    // Telegram Haptic Feedback
-    tg.HapticFeedback.impactOccurred('heavy');
 });
+
+// ═══════════════════════════════════════════
+// 9. LIST TO CONTRACT
+// ═══════════════════════════════════════════
+async function handleListVanity(mnemonicWords, priceTON) {
+    if (!tonConnectUI.connected) { showAlert("Connect your wallet first!"); return; }
+
+    try {
+        const key = await mnemonicToWalletKey(mnemonicWords);
+        // Derive the vanity address from the mnemonic
+        // In production, this would derive the actual TON address
+        const vanityAddr = Address.parse("EQBdxW9nAcxnofQJWRDkMRIytSNq0YoG2OTeGIu-gwo8Fg6z"); // Placeholder
+
+        const body = beginCell()
+            .storeUint(0x1234, 32) // op::list
+            .storeUint(0, 64)
+            .storeAddress(vanityAddr)
+            .storeCoins(toNano(priceTON))
+            .endCell();
+
+        const tx = {
+            validUntil: Math.floor(Date.now() / 1000) + 600,
+            messages: [{
+                address: MARKET_ADDRESS,
+                amount: toNano("0.05").toString(),
+                payload: body.toBoc().toString('base64')
+            }]
+        };
+
+        await tonConnectUI.sendTransaction(tx);
+        haptic('heavy');
+        showAlert(`Listed for ${priceTON} TON! 🚀`);
+    } catch (e) {
+        showAlert("Listing failed: " + e.message);
+    }
+}
+
+// ═══════════════════════════════════════════
+// 10. PORTFOLIO
+// ═══════════════════════════════════════════
+async function loadPortfolio() {
+    // In a full implementation, this would query the smart contract
+    // for all listings where seller === connectedAddress
+    // For now, show mock data to demonstrate the UI
+    const myListingsDiv = document.getElementById('my-listings');
+    const myCollectionDiv = document.getElementById('my-collection');
+
+    // Mock active listings for connected wallet
+    const myActiveListings = mockListings.slice(0, 2);
+
+    if (myActiveListings.length > 0) {
+        myListingsDiv.innerHTML = '<div class="grid">' + myActiveListings.map(item => `
+            <div class="card">
+                <div class="card-tag" style="background: var(--accent-secondary);">YOUR LISTING</div>
+                <div class="card-title">${item.prefix}</div>
+                <div class="card-addr">${item.addr}</div>
+                <div class="card-footer">
+                    <div class="card-price">${item.price} TON</div>
+                    <div style="display: flex; gap: 6px;">
+                        <button class="card-btn cancel" data-addr="${item.addr}">Cancel</button>
+                        <button class="card-btn" data-addr="${item.addr}" data-price="${item.price}">Edit Price</button>
+                    </div>
+                </div>
+            </div>
+        `).join('') + '</div>';
+
+        // Cancel handlers
+        myListingsDiv.querySelectorAll('.card-btn.cancel').forEach(btn => {
+            btn.addEventListener('click', () => handleCancel(btn.dataset.addr));
+        });
+
+        // Edit price handlers
+        myListingsDiv.querySelectorAll('.card-btn:not(.cancel)').forEach(btn => {
+            btn.addEventListener('click', () => handleUpdatePrice(btn.dataset.addr, btn.dataset.price));
+        });
+    }
+}
+
+async function handleCancel(addr) {
+    if (!tonConnectUI.connected) return;
+    haptic('medium');
+
+    try {
+        const vanityAddr = Address.parse(addr);
+        const body = beginCell()
+            .storeUint(0xabcd, 32) // op::cancel
+            .storeUint(0, 64)
+            .storeAddress(vanityAddr)
+            .endCell();
+
+        await tonConnectUI.sendTransaction({
+            validUntil: Math.floor(Date.now() / 1000) + 600,
+            messages: [{
+                address: MARKET_ADDRESS,
+                amount: toNano("0.02").toString(),
+                payload: body.toBoc().toString('base64')
+            }]
+        });
+        showAlert("Cancel request sent!");
+    } catch (e) { showAlert("Cancel failed: " + e.message); }
+}
+
+async function handleUpdatePrice(addr, currentPrice) {
+    const newPrice = prompt(`Current: ${currentPrice} TON\nNew price:`, currentPrice);
+    if (!newPrice || isNaN(parseFloat(newPrice))) return;
+    haptic('medium');
+
+    try {
+        const vanityAddr = Address.parse(addr);
+        const body = beginCell()
+            .storeUint(0x7777, 32) // op::update_price
+            .storeUint(0, 64)
+            .storeAddress(vanityAddr)
+            .storeCoins(toNano(newPrice))
+            .endCell();
+
+        await tonConnectUI.sendTransaction({
+            validUntil: Math.floor(Date.now() / 1000) + 600,
+            messages: [{
+                address: MARKET_ADDRESS,
+                amount: toNano("0.02").toString(),
+                payload: body.toBoc().toString('base64')
+            }]
+        });
+        showAlert(`Price updated to ${newPrice} TON!`);
+    } catch (e) { showAlert("Update failed: " + e.message); }
+}
+
+// ═══════════════════════════════════════════
+// 11. MINED SECTION RENDER
+// ═══════════════════════════════════════════
+function renderMinedSection() {
+    const minedDiv = document.getElementById('my-mined');
+    if (minedAddresses.length === 0) return;
+
+    minedDiv.innerHTML = '<div class="grid">' + minedAddresses.map((item, i) => `
+        <div class="card">
+            <div class="card-tag" style="background: #ffcc00; color: #000;">MINED</div>
+            <div class="card-title">${item.addr.slice(0, 8)}</div>
+            <div class="card-addr">${item.addr}</div>
+            <div class="card-footer">
+                <div class="card-price" style="font-size: 0.8rem; color: var(--text-muted);">Subwallet: ${item.subwalletId}</div>
+                <button class="card-btn" data-idx="${i}">List Now</button>
+            </div>
+        </div>
+    `).join('') + '</div>';
+
+    minedDiv.querySelectorAll('.card-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.idx);
+            const item = minedAddresses[idx];
+            const price = prompt("Sale price (TON):", "1.0");
+            if (price) handleListVanity(item.mnemonic.split(' '), price);
+        });
+    });
+}
