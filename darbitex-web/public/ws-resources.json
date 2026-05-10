@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "/**": {
+      "Cache-Control": "public, max-age=3600"
+    },
+    "/assets/**": {
+      "Cache-Control": "public, max-age=31536000, immutable"
+    }
+  },
+  "routes": {
+    "/*": "/index.html"
+  },
+  "site_name": "nioCoin",
+  "object_id": "0xd6194fb86e172757264920743fa3c20801f944bd9f0ddd0f48b318fd01d8baa1"
+}

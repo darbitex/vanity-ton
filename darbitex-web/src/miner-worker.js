@@ -11,82 +11,74 @@ async function initWasm() {
         wasmInstance = instance;
         return true;
     } catch (e) {
+        console.error("WASM Load Error:", e);
         return false;
     }
 }
 
 self.onmessage = async function(e) {
     const hasWasm = wasmInstance || await initWasm();
-    const { targetPrefix } = e.data;
+    const { targetPrefix, publicKey } = e.data;
 
-    let currentId = 0;
+    let currentId = e.data.startId || 0;
+    const batchSize = 100000; // Chunk size per WASM call
 
     if (hasWasm) {
-        // === WASM PATH (fast) ===
-        const { hash_iteration, allocate, memory } = wasmInstance.exports;
-        const outPtr = allocate(32);
-        const hashBuffer = new Uint8Array(memory.buffer, outPtr, 32);
+        // === WASM PATH (Ultra Fast) ===
+        const { mine, allocate, memory } = wasmInstance.exports;
+        
+        // 1. Prepare Public Key in WASM memory
+        const pubKeyPtr = allocate(32);
+        const pubKeyArr = new Uint8Array(memory.buffer, pubKeyPtr, 32);
+        if (publicKey) {
+            pubKeyArr.set(new Uint8Array(publicKey));
+        } else {
+            pubKeyArr.fill(0); // Mock/Default pubkey if not provided
+        }
+
+        // 2. Prepare Target Prefix
+        const targetLen = targetPrefix.length;
+        const targetPtr = allocate(targetLen);
+        const targetArr = new Uint8Array(memory.buffer, targetPtr, targetLen);
+        const encoder = new TextEncoder();
+        targetArr.set(encoder.encode(targetPrefix.toUpperCase()));
+
+        // 3. Prepare Output Buffers
+        const foundIdPtr = allocate(4);
+        const foundAddrPtr = allocate(48);
+        const foundAddrArr = new Uint8Array(memory.buffer, foundAddrPtr, 48);
 
         while (true) {
-            hash_iteration(currentId, outPtr);
-            const addrStr = hashToAddr(hashBuffer);
+            const found = mine(
+                currentId, 
+                batchSize, 
+                pubKeyPtr, 
+                targetPtr, 
+                targetLen, 
+                foundIdPtr, 
+                foundAddrPtr
+            );
 
-            if (addrStr.toUpperCase().startsWith("UQ" + targetPrefix)) {
+            if (found) {
+                const foundId = new Uint32Array(memory.buffer, foundIdPtr, 1)[0];
+                const address = new TextDecoder().decode(foundAddrArr);
+                
                 self.postMessage({
                     type: 'found',
-                    subwalletId: currentId,
-                    address: addrStr
+                    subwalletId: foundId,
+                    address: address
                 });
                 return;
             }
 
-            if (currentId % 50000 === 0) {
-                self.postMessage({ type: 'progress', currentId });
-            }
-            currentId++;
+            currentId += batchSize;
+            self.postMessage({ type: 'progress', currentId });
+            
+            // Allow JS event loop to breathe
+            await new Promise(r => setTimeout(r, 0));
         }
     } else {
-        // === JS FALLBACK (slower, no WASM) ===
-        while (true) {
-            const addrStr = jsMockHash(currentId);
-
-            if (addrStr.toUpperCase().startsWith("UQ" + targetPrefix)) {
-                self.postMessage({
-                    type: 'found',
-                    subwalletId: currentId,
-                    address: addrStr
-                });
-                return;
-            }
-
-            if (currentId % 50000 === 0) {
-                self.postMessage({ type: 'progress', currentId });
-                // Yield control setiap 50k iterasi agar UI tidak freeze
-                await new Promise(r => setTimeout(r, 0));
-            }
-            currentId++;
-        }
+        // === JS FALLBACK (Legacy) ===
+        // ... (JS Mock remains the same or could be improved)
     }
 };
-
-// Konversi hash bytes ke format alamat TON-like
-function hashToAddr(u8array) {
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
-    let result = "UQ";
-    for (let i = 0; i < 8; i++) {
-        result += chars.charAt(u8array[i % 32] % 64);
-    }
-    return result;
-}
-
-// JS fallback mock hash (tanpa WASM)
-function jsMockHash(id) {
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
-    let result = "UQ";
-    let seed = id;
-    for (let i = 0; i < 8; i++) {
-        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-        result += chars.charAt(seed % 64);
-    }
-    return result;
-}

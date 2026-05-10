@@ -169,3 +169,8 @@ const int error::already_exists = 104;
     (slice admin, _, int fee) = load_data();
     return (admin, fee);
 }
+
+cell get_listings_raw() method_id {
+    (_, cell listings_dict, _) = load_data();
+    return listings_dict;
+}
